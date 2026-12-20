@@ -428,6 +428,115 @@ const Scene5Question: React.FC = () => {
 export const SomertonMan: React.FC = () => {
   const timing = useMemo(() => {
     const words = payload.words ?? [];
+    const totalSec = Math.max(payload.duration || 45, 10);
+    const end = totalSec + 1.2;
+
+    const s2Raw = findWordStart(words, "inside", totalSec * 0.22, 1.0);
+    const s2 = Math.min(Math.max(s2Raw, 2.0), end - 8.0);
+
+    const s3Raw = findWordStart(words, "months", totalSec * 0.44, s2 + 1.5);
+    const s3 = Math.min(Math.max(s3Raw, s2 + 2.0), end - 6.0);
+
+    const s4Raw = findWordStart(words, "seventy", totalSec * 0.66, s3 + 1.5);
+    const s4 = Math.min(Math.max(s4Raw, s3 + 2.0), end - 4.0);
+
+    const s5Raw = findWordStart(words, "wasn't", totalSec * 0.85, s4 + 1.5);
+    const s5 = Math.min(Math.max(s5Raw, s4 + 2.0), end - 2.0);
+
+    const injuriesSec = findWordStart(words, "injuries", Math.min(3.6, s2 * 0.35), 0);
+    const poisonSec = findWordStart(words, "poison", Math.min(4.6, s2 * 0.55), injuriesSec);
+    const labelsSec = findWordStart(words, "label", Math.min(5.8, s2 * 0.75), poisonSec);
+    const codeSwitchSec = findWordStart(words, "cover", s3 + (s4 - s3) * 0.5, s3 + 0.5);
+
+    const safeFrames = (sec: number) => Math.max(1, secToFrames(sec));
+
+    return {
+      s1: { from: 0, durationInFrames: safeFrames(s2) },
+      s2: { from: secToFrames(s2), durationInFrames: safeFrames(s3 - s2) },
+      s3: { from: secToFrames(s3), durationInFrames: safeFrames(s4 - s3) },
+      s4: { from: secToFrames(s4), durationInFrames: safeFrames(s5 - s4) },
+      s5: { from: secToFrames(s5), durationInFrames: safeFrames(end - s5) },
+      injuriesFrame: secToFrames(injuriesSec),
+      poisonFrame: secToFrames(poisonSec),
+      labelsFrame: secToFrames(labelsSec),
+      codeSwitchFrame: Math.max(0, secToFrames(codeSwitchSec - s3)),
+    };
+  }, []);
+
+  return (
+    <AbsoluteFill style={BG_STYLE}>
+      <Audio src={staticFile(payload.audio || "voiceover.mp3")} />
+
+      <Sequence from={timing.s1.from} durationInFrames={timing.s1.durationInFrames}>
+        <Scene1Beach
+          injuriesFrame={timing.injuriesFrame}
+          poisonFrame={timing.poisonFrame}
+          labelsFrame={timing.labelsFrame}
+        />
+      </Sequence>
+      <Sequence from={timing.s2.from} durationInFrames={timing.s2.durationInFrames}>
+        <Scene2Scrap />
+      </Sequence>
+      <Sequence from={timing.s3.from} durationInFrames={timing.s3.durationInFrames}>
+        <Scene3EvidenceAndCode codeSwitchFrame={timing.codeSwitchFrame} />
+      </Sequence>
+      <Sequence from={timing.s4.from} durationInFrames={timing.s4.durationInFrames}>
+        <Scene4Cast />
+      </Sequence>
+      <Sequence from={timing.s5.from} durationInFrames={timing.s5.durationInFrames}>
+        <Scene5Question />
+      </Sequence>
+
+      <KaraokeCaptions words={payload.words ?? []} />
+    </AbsoluteFill>
+  );
+};
+>
+      <Img
+        src={staticFile("somerton_code.jpg")}
+        style={{
+          position: "absolute",
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          opacity: 0.2,
+          filter: "blur(6px) grayscale(100%)",
+        }}
+      />
+      <div style={{ padding: "0 84px", textAlign: "center", zIndex: 2 }}>
+        <div
+          style={{
+            fontSize: 52,
+            color: "rgba(229,229,229,0.75)",
+            fontWeight: 600,
+          }}
+        >
+          So if he wasn’t a spy,
+        </div>
+        <div
+          style={{
+            opacity: line2,
+            marginTop: 28,
+            fontSize: 64,
+            fontWeight: 900,
+            color: "#FFFFFF",
+            lineHeight: 1.2,
+          }}
+        >
+          what was that code{" "}
+          <span style={{ borderBottom: "6px solid #D4A359", paddingBottom: 4 }}>
+            really for?
+          </span>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- MAIN COMPOSITION ---------- */
+export const SomertonMan: React.FC = () => {
+  const timing = useMemo(() => {
+    const words = payload.words ?? [];
     const s2 = findWordStart(words, "inside", 10.0);
     const s3 = findWordStart(words, "months", 18.0, s2);
     const s4 = findWordStart(words, "seventy", 28.0, s3);
