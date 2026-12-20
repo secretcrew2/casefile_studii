@@ -491,7 +491,6 @@ export const SomertonMan: React.FC = () => {
     </AbsoluteFill>
   );
 };
->
       <Img
         src={staticFile("somerton_code.jpg")}
         style={{
