@@ -24,7 +24,7 @@ const TOKENS = {
   muted: "#8A8F98",
   amber: "#D4A359",
   crimson: "#9E2A2B",
-  paperFrame: "rgba(20, 20, 24, 0.92)",
+  paperFrame: "rgba(20, 20, 24, 0.94)",
 };
 
 const BASE_STYLE: React.CSSProperties = {
@@ -34,11 +34,27 @@ const BASE_STYLE: React.CSSProperties = {
   overflow: "hidden",
 };
 
+const STAGE_3D: React.CSSProperties = {
+  perspective: 1200,
+  transformStyle: "preserve-3d",
+};
+
+const FilmGrainOverlay: React.FC = () => (
+  <AbsoluteFill
+    style={{
+      pointerEvents: "none",
+      opacity: 0.06,
+      backgroundImage:
+        "repeating-linear-gradient(0deg, rgba(255,255,255,0.18) 0px, rgba(255,255,255,0.18) 1px, transparent 1px, transparent 4px)",
+    }}
+  />
+);
+
 const ParallaxBackdrop: React.FC<{
   src: string;
   driftRange?: [number, number];
   opacity?: number;
-}> = ({ src, driftRange = [-24, 24], opacity = 0.24 }) => {
+}> = ({ src, driftRange = [-28, 28], opacity = 0.28 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const y = interpolate(frame, [0, durationInFrames], driftRange, {
@@ -46,27 +62,33 @@ const ParallaxBackdrop: React.FC<{
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.sin),
   });
-  const scale = interpolate(frame, [0, durationInFrames], [1.14, 1.24], {
+  const x = Math.sin(frame / 48) * 14;
+  const scale = interpolate(frame, [0, durationInFrames], [1.16, 1.28], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill style={{ opacity }}>
+    <AbsoluteFill
+      style={{
+        opacity,
+        transform: "translateZ(-120px) scale(1.1)",
+      }}
+    >
       <Img
         src={staticFile(src)}
         style={{
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          transform: `translateY(${y}px) scale(${scale})`,
-          filter: "grayscale(100%) blur(18px) contrast(1.15)",
+          transform: `translate(${x}px, ${y}px) scale(${scale})`,
+          filter: "grayscale(100%) blur(18px) contrast(1.18)",
         }}
       />
       <AbsoluteFill
         style={{
           background:
-            "radial-gradient(circle at 50% 42%, rgba(15,15,17,0.2) 0%, rgba(15,15,17,0.92) 82%)",
+            "radial-gradient(circle at 50% 44%, rgba(15,15,17,0.18) 0%, rgba(15,15,17,0.92) 80%)",
         }}
       />
     </AbsoluteFill>
@@ -92,6 +114,7 @@ const CornerBrackets: React.FC<{
         position: "absolute",
         inset: 0,
         pointerEvents: "none",
+        transform: "translateZ(40px)",
       }}
     >
       <path
@@ -101,7 +124,7 @@ const CornerBrackets: React.FC<{
             M ${width - arm} ${height} H ${width} V ${height - arm}`}
         fill="none"
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={4}
         strokeDasharray={perimeter}
         strokeDashoffset={dashOffset}
       />
@@ -118,16 +141,23 @@ const Scene1Beach: React.FC<{
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
 
-  const heroScale = interpolate(frame, [0, durationInFrames], [1.03, 1.13], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const heroPanX = interpolate(frame, [0, durationInFrames], [0, -28], {
+  const heroScale = interpolate(
+    frame,
+    [0, 26, durationInFrames * 0.65, durationInFrames],
+    [1.12, 1.04, 1.08, 1.16],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic),
+    }
+  );
+  const heroPanX = interpolate(frame, [0, durationInFrames], [10, -34], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.quad),
   });
-  const bracketProgress = interpolate(frame, [0, 28], [0, 1], {
+  const driftY = Math.sin(frame / 28) * 5;
+  const bracketProgress = interpolate(frame, [0, 24], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -135,104 +165,140 @@ const Scene1Beach: React.FC<{
   const tag1 = spring({
     frame: frame - injuriesFrame,
     fps,
-    config: { damping: 22, mass: 0.9 },
+    config: { damping: 20, mass: 0.85 },
   });
   const tag2 = spring({
     frame: frame - poisonFrame,
     fps,
-    config: { damping: 22, mass: 0.9 },
+    config: { damping: 20, mass: 0.85 },
   });
   const tag3 = spring({
     frame: frame - labelsFrame,
     fps,
-    config: { damping: 22, mass: 0.9 },
+    config: { damping: 20, mass: 0.85 },
   });
-  const strikeW = interpolate(frame, [labelsFrame + 6, labelsFrame + 32], [0, 100], {
+  const strikeW = interpolate(frame, [labelsFrame + 6, labelsFrame + 30], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const stampStyle = (progress: number, accent: string): React.CSSProperties => ({
-    opacity: interpolate(progress, [0, 1], [0, 1], {
+  const stampStyle = (
+    progress: number,
+    accent: string,
+    isActive: boolean
+  ): React.CSSProperties => ({
+    opacity: interpolate(progress, [0, 1], [0, isActive ? 1 : 0.72], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }),
-    transform: `translateX(${interpolate(progress, [0, 1], [-26, 0])}px)`,
-    fontSize: 32,
-    fontWeight: 700,
-    letterSpacing: 1.5,
-    background: "rgba(15,15,17,0.86)",
+    transform: `translateX(${interpolate(progress, [0, 1], [-30, 0])}px) scale(${
+      isActive ? 1.02 : 1
+    })`,
+    fontSize: 36,
+    fontWeight: 800,
+    letterSpacing: 1.8,
+    background: "rgba(15,15,17,0.88)",
     backdropFilter: "blur(6px)",
-    padding: "12px 22px",
-    borderLeft: `4px solid ${accent}`,
+    padding: "14px 26px",
+    borderLeft: `5px solid ${accent}`,
+    boxShadow: "0 14px 36px rgba(0,0,0,0.65)",
   });
 
   return (
-    <AbsoluteFill style={BASE_STYLE}>
-      <ParallaxBackdrop src="somerton_beach_1948.jpg" driftRange={[-18, 18]} opacity={0.35} />
+    <AbsoluteFill style={{ ...BASE_STYLE, ...STAGE_3D }}>
+      <ParallaxBackdrop src="somerton_beach_1948.jpg" driftRange={[-20, 20]} opacity={0.34} />
       <Img
         src={staticFile("somerton_beach_1948.jpg")}
         style={{
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          filter: "grayscale(100%) contrast(1.14) brightness(0.58)",
-          transform: `translateX(${heroPanX}px) scale(${heroScale})`,
+          filter: "grayscale(100%) contrast(1.16) brightness(0.56)",
+          transform: `translate(${heroPanX}px, ${driftY}px) scale(${heroScale})`,
         }}
       />
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(180deg, rgba(15,15,17,0.72) 0%, rgba(15,15,17,0.18) 45%, rgba(15,15,17,0.92) 100%)",
+            "linear-gradient(180deg, rgba(15,15,17,0.72) 0%, rgba(15,15,17,0.16) 44%, rgba(15,15,17,0.94) 100%)",
         }}
       />
 
-      <div style={{ position: "absolute", top: 96, left: 64, right: 64, height: 1120 }}>
-        <CornerBrackets width={952} height={1120} progress={bracketProgress} />
-      </div>
-
+      {/* Eye-level dossier frame */}
       <div
         style={{
           position: "absolute",
-          top: 128,
-          left: 96,
-          fontSize: 26,
-          letterSpacing: 5,
-          fontWeight: 700,
-          color: TOKENS.amber,
+          top: 320,
+          left: 72,
+          right: 72,
+          height: 820,
+          transformStyle: "preserve-3d",
+          transform: `translateY(${driftY * 0.6}px)`,
         }}
       >
-        CASE #1948-SA // ADELAIDE
-      </div>
+        <CornerBrackets width={936} height={820} progress={bracketProgress} />
 
-      <div
-        style={{
-          position: "absolute",
-          top: 230,
-          left: 96,
-          display: "flex",
-          flexDirection: "column",
-          gap: 18,
-        }}
-      >
-        <div style={stampStyle(tag1, TOKENS.amber)}>INJURIES: NONE</div>
-        <div style={stampStyle(tag2, TOKENS.amber)}>TOXICOLOGY: NEGATIVE</div>
-        <div style={{ ...stampStyle(tag3, TOKENS.crimson), position: "relative" }}>
-          LABELS: REMOVED
-          <svg
-            width="100%"
-            height="6"
-            style={{ position: "absolute", left: 0, top: "50%" }}
+        {/* Card-attached kicker */}
+        <div
+          style={{
+            position: "absolute",
+            top: -50,
+            left: 0,
+            fontSize: 32,
+            letterSpacing: "0.16em",
+            fontWeight: 800,
+            color: TOKENS.amber,
+            transform: "translateZ(40px)",
+          }}
+        >
+          CASE #1948-SA // ADELAIDE
+        </div>
+
+        <div
+          style={{
+            position: "absolute",
+            top: 90,
+            left: 44,
+            display: "flex",
+            flexDirection: "column",
+            gap: 22,
+            transform: "translateZ(35px)",
+          }}
+        >
+          <div style={stampStyle(tag1, TOKENS.amber, frame < poisonFrame)}>
+            INJURIES: NONE
+          </div>
+          <div
+            style={stampStyle(
+              tag2,
+              TOKENS.amber,
+              frame >= poisonFrame && frame < labelsFrame
+            )}
           >
-            <line
-              x1="0"
-              y1="3"
-              x2={`${strikeW}%`}
-              y2="3"
-              stroke={TOKENS.crimson}
-              strokeWidth="5"
-            />
-          </svg>
+            TOXICOLOGY: NEGATIVE
+          </div>
+          <div
+            style={{
+              ...stampStyle(tag3, TOKENS.crimson, frame >= labelsFrame),
+              position: "relative",
+            }}
+          >
+            LABELS: REMOVED
+            <svg
+              width="100%"
+              height="6"
+              style={{ position: "absolute", left: 0, top: "50%" }}
+            >
+              <line
+                x1="0"
+                y1="3"
+                x2={`${strikeW}%`}
+                y2="3"
+                stroke={TOKENS.crimson}
+                strokeWidth="6"
+              />
+            </svg>
+          </div>
         </div>
       </div>
     </AbsoluteFill>
@@ -244,35 +310,56 @@ const Scene2Scrap: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
 
-  const settleRotate = interpolate(frame, [0, 28], [-5.2, -2.1], {
+  const tiltX = interpolate(frame, [0, 26], [7, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const zoom = interpolate(frame, [0, durationInFrames], [1.0, 1.15], {
+  const tiltY = interpolate(frame, [0, 26], [-5, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
   });
+  const settleZ =
+    interpolate(frame, [0, 28], [-5.2, -1.6], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.out(Easing.cubic),
+    }) +
+    Math.cos(frame / 36) * 0.55;
+
+  const zoom = interpolate(
+    frame,
+    [0, 26, durationInFrames * 0.65, durationInFrames],
+    [1.06, 1.0, 1.05, 1.13],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic),
+    }
+  );
+  const driftY = Math.sin(frame / 30) * 6;
   const sweep = interpolate(frame, [70, 108], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const cardOpacity = interpolate(frame, [112, 140], [0, 1], {
+  const cardOpacity = interpolate(frame, [106, 134], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill style={BASE_STYLE}>
-      <ParallaxBackdrop src="tamam_shud_scrap.jpg" opacity={0.26} />
+    <AbsoluteFill style={{ ...BASE_STYLE, ...STAGE_3D }}>
+      <ParallaxBackdrop src="tamam_shud_scrap.jpg" opacity={0.28} />
       <div
         style={{
           position: "absolute",
-          top: 250,
+          top: 340,
           left: 0,
           right: 0,
           display: "flex",
           justifyContent: "center",
+          transformStyle: "preserve-3d",
         }}
       >
         <div
@@ -280,16 +367,29 @@ const Scene2Scrap: React.FC = () => {
             position: "relative",
             padding: 20,
             background: TOKENS.paperFrame,
-            border: "1px solid rgba(212,163,89,0.32)",
-            transform: `rotate(${settleRotate}deg) scale(${zoom})`,
-            boxShadow: "0 28px 80px rgba(0,0,0,0.88)",
+            border: "1px solid rgba(212,163,89,0.36)",
+            transform: `translateY(${driftY}px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) rotateZ(${settleZ}deg) scale(${zoom})`,
+            boxShadow: "0 32px 90px rgba(0,0,0,0.9)",
           }}
         >
+          <div
+            style={{
+              position: "absolute",
+              top: -48,
+              left: 0,
+              fontSize: 30,
+              letterSpacing: "0.16em",
+              fontWeight: 800,
+              color: TOKENS.amber,
+            }}
+          >
+            PERSIAN // TAMÁM SHUD
+          </div>
           <Img
             src={staticFile("tamam_shud_scrap.jpg")}
             style={{
-              width: 780,
-              height: 540,
+              width: 790,
+              height: 520,
               objectFit: "contain",
               display: "block",
             }}
@@ -303,7 +403,7 @@ const Scene2Scrap: React.FC = () => {
               height: 46,
               width: `${sweep * 0.94}%`,
               background:
-                "linear-gradient(90deg, rgba(212,163,89,0.12), rgba(212,163,89,0.36))",
+                "linear-gradient(90deg, rgba(212,163,89,0.12), rgba(212,163,89,0.38))",
             }}
           />
         </div>
@@ -312,22 +412,20 @@ const Scene2Scrap: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: 930,
+          top: 960,
           left: 64,
           right: 64,
           textAlign: "center",
+          transform: "translateZ(35px)",
         }}
       >
-        <div style={{ fontSize: 26, letterSpacing: 5, color: TOKENS.muted }}>
-          PERSIAN // TAMÁM SHUD
-        </div>
         <div
           style={{
             opacity: cardOpacity,
-            marginTop: 14,
-            fontSize: 56,
+            fontSize: 68,
             fontWeight: 900,
             color: "#FFFFFF",
+            lineHeight: 1.08,
             letterSpacing: 1,
           }}
         >
@@ -349,55 +447,76 @@ const Scene3EvidenceAndCode: React.FC<{ codeSwitchFrame: number }> = ({
   const localFrame = Math.max(0, frame - (showCode ? codeSwitchFrame : 0));
   const motionScale = interpolate(
     frame,
-    [0, durationInFrames],
-    showCode ? [1.02, 1.09] : [1.0, 1.07],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    [0, 22, durationInFrames * 0.6, durationInFrames],
+    [1.06, 1.0, 1.04, 1.1],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic),
+    }
   );
-  const bracketProgress = interpolate(localFrame, [0, 24], [0, 1], {
+  const driftY = Math.sin(frame / 28) * 5;
+  const rotZ = Math.cos(frame / 36) * 0.5;
+  const bracketProgress = interpolate(localFrame, [0, 22], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const badgeOpacity = interpolate(localFrame, [32, 54], [0, 1], {
+  const badgeOpacity = interpolate(localFrame, [28, 50], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill style={BASE_STYLE}>
+    <AbsoluteFill style={{ ...BASE_STYLE, ...STAGE_3D }}>
       <ParallaxBackdrop
         src={showCode ? "somerton_code.jpg" : "suitcase_evidence.jpg"}
-        opacity={0.22}
+        opacity={0.25}
       />
       <div
         style={{
           position: "absolute",
-          top: 230,
-          left: 88,
-          right: 88,
-          height: 760,
+          top: 320,
+          left: 84,
+          right: 84,
+          height: 690,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           background: TOKENS.paperFrame,
-          border: "1px solid rgba(229,229,229,0.12)",
-          transform: `scale(${motionScale})`,
-          boxShadow: "0 28px 80px rgba(0,0,0,0.86)",
+          border: "1px solid rgba(229,229,229,0.14)",
+          transformStyle: "preserve-3d",
+          transform: `translateY(${driftY}px) rotateZ(${rotZ}deg) scale(${motionScale})`,
+          boxShadow: "0 30px 88px rgba(0,0,0,0.88)",
         }}
       >
+        <div
+          style={{
+            position: "absolute",
+            top: -48,
+            left: 0,
+            fontSize: 30,
+            letterSpacing: "0.16em",
+            fontWeight: 800,
+            color: showCode ? TOKENS.crimson : TOKENS.amber,
+            transform: "translateZ(40px)",
+          }}
+        >
+          {showCode ? "CIPHER // RUBAIYAT BACK COVER" : "POLICE EVIDENCE // ADELAIDE"}
+        </div>
         <CornerBrackets
-          width={904}
-          height={760}
+          width={912}
+          height={690}
           progress={bracketProgress}
           color={showCode ? TOKENS.crimson : TOKENS.amber}
         />
         <Img
           src={staticFile(showCode ? "somerton_code.jpg" : "suitcase_evidence.jpg")}
           style={{
-            width: showCode ? 810 : 650,
-            maxHeight: 590,
+            width: showCode ? 820 : 660,
+            maxHeight: 560,
             objectFit: "contain",
-            filter: showCode ? "contrast(1.24)" : "contrast(1.06)",
+            filter: showCode ? "contrast(1.26)" : "contrast(1.08)",
           }}
         />
       </div>
@@ -405,28 +524,25 @@ const Scene3EvidenceAndCode: React.FC<{ codeSwitchFrame: number }> = ({
       <div
         style={{
           position: "absolute",
-          top: 1038,
+          top: 1054,
           left: 64,
           right: 64,
           textAlign: "center",
+          transform: "translateZ(35px)",
         }}
       >
-        {!showCode ? (
-          <div style={{ fontSize: 28, letterSpacing: 4, color: TOKENS.muted }}>
-            POLICE EVIDENCE // ADELAIDE
-          </div>
-        ) : (
+        {showCode && (
           <div
             style={{
               opacity: badgeOpacity,
               display: "inline-block",
-              padding: "12px 28px",
+              padding: "14px 32px",
               border: `2px solid ${TOKENS.crimson}`,
-              background: "rgba(158,42,43,0.18)",
+              background: "rgba(158,42,43,0.2)",
               color: TOKENS.ink,
-              fontSize: 30,
+              fontSize: 34,
               fontWeight: 800,
-              letterSpacing: 4,
+              letterSpacing: "0.16em",
             }}
           >
             STATUS: UNDECIPHERED
@@ -442,95 +558,113 @@ const Scene4Cast: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
 
-  const scale = interpolate(frame, [0, durationInFrames], [1.1, 1.02], {
+  const scale = interpolate(
+    frame,
+    [0, 26, durationInFrames * 0.65, durationInFrames],
+    [1.12, 1.03, 1.0, 1.05],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic),
+    }
+  );
+  const driftY = Math.sin(frame / 30) * 5;
+  const bracketProgress = interpolate(frame, [0, 24], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const dnaIn = interpolate(frame, [95, 122], [0, 1], {
+  const dnaIn = interpolate(frame, [90, 118], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill style={BASE_STYLE}>
-      <ParallaxBackdrop src="plaster_cast_carl_webb.jpg" opacity={0.25} />
+    <AbsoluteFill style={{ ...BASE_STYLE, ...STAGE_3D }}>
+      <ParallaxBackdrop src="plaster_cast_carl_webb.jpg" opacity={0.26} />
 
       <div
         style={{
           position: "absolute",
-          top: 112,
-          left: 64,
-          right: 64,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-        }}
-      >
-        <div style={{ fontSize: 26, letterSpacing: 4, color: TOKENS.amber }}>
-          ARCHIVE // CAST #1948
-        </div>
-        <div style={{ textAlign: "right" }}>
-          <div
-            style={{
-              fontSize: 26,
-              color: TOKENS.muted,
-              textDecoration: dnaIn > 0.25 ? "line-through" : "none",
-            }}
-          >
-            1948–2022: UNIDENTIFIED
-          </div>
-          <div
-            style={{
-              opacity: dnaIn,
-              fontSize: 30,
-              fontWeight: 800,
-              color: TOKENS.amber,
-              marginTop: 4,
-            }}
-          >
-            2022 // DNA MATCH
-          </div>
-        </div>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          top: 224,
+          top: 310,
           left: 0,
           right: 0,
           display: "flex",
           justifyContent: "center",
+          transformStyle: "preserve-3d",
         }}
       >
-        <Img
-          src={staticFile("plaster_cast_carl_webb.jpg")}
+        <div
           style={{
+            position: "relative",
             width: 680,
-            height: 730,
-            objectFit: "cover",
-            transform: `scale(${scale})`,
-            filter: "grayscale(72%) contrast(1.12)",
-            border: "1px solid rgba(229,229,229,0.16)",
-            boxShadow: "0 28px 75px rgba(0,0,0,0.88)",
+            height: 680,
+            transform: `translateY(${driftY}px) scale(${scale})`,
           }}
-        />
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: -48,
+              left: 0,
+              right: 0,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              transform: "translateZ(40px)",
+            }}
+          >
+            <span
+              style={{
+                fontSize: 30,
+                letterSpacing: "0.14em",
+                fontWeight: 800,
+                color: TOKENS.amber,
+              }}
+            >
+              CAST #1948
+            </span>
+            <span
+              style={{
+                fontSize: 28,
+                fontWeight: 700,
+                color: dnaIn > 0.25 ? TOKENS.amber : TOKENS.muted,
+              }}
+            >
+              {dnaIn > 0.25 ? "2022 // DNA MATCH" : "1948–2022: UNIDENTIFIED"}
+            </span>
+          </div>
+
+          <CornerBrackets width={680} height={680} progress={bracketProgress} />
+
+          <Img
+            src={staticFile("plaster_cast_carl_webb.jpg")}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              filter: "grayscale(72%) contrast(1.14)",
+              border: "1px solid rgba(229,229,229,0.16)",
+              boxShadow: "0 30px 85px rgba(0,0,0,0.9)",
+            }}
+          />
+        </div>
       </div>
 
       <div
         style={{
           opacity: dnaIn,
           position: "absolute",
-          top: 1004,
+          top: 1030,
           left: 64,
           right: 64,
           textAlign: "center",
+          transform: "translateZ(35px)",
         }}
       >
-        <div style={{ fontSize: 56, fontWeight: 900, letterSpacing: 3 }}>
+        <div style={{ fontSize: 66, fontWeight: 900, letterSpacing: 3, lineHeight: 1.08 }}>
           CARL WEBB
         </div>
-        <div style={{ fontSize: 29, color: TOKENS.muted, marginTop: 8 }}>
+        <div style={{ fontSize: 32, color: TOKENS.muted, marginTop: 10 }}>
           Electrical Engineer • Melbourne
         </div>
       </div>
@@ -541,27 +675,29 @@ const Scene4Cast: React.FC = () => {
 /* ---------- SCENE 5: The Unanswered Question ---------- */
 const Scene5Question: React.FC = () => {
   const frame = useCurrentFrame();
-  const line2 = interpolate(frame, [30, 58], [0, 1], {
+  const line2 = interpolate(frame, [28, 56], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  const driftY = Math.sin(frame / 32) * 5;
 
   return (
-    <AbsoluteFill style={BASE_STYLE}>
-      <ParallaxBackdrop src="somerton_code.jpg" driftRange={[-32, 12]} opacity={0.32} />
+    <AbsoluteFill style={{ ...BASE_STYLE, ...STAGE_3D }}>
+      <ParallaxBackdrop src="somerton_code.jpg" driftRange={[-34, 16]} opacity={0.34} />
       <div
         style={{
           position: "absolute",
-          top: 410,
+          top: 430,
           left: 72,
           right: 72,
           textAlign: "center",
+          transform: `translateY(${driftY}px) translateZ(35px)`,
         }}
       >
         <div
           style={{
-            fontSize: 48,
-            color: "rgba(229,229,229,0.78)",
+            fontSize: 50,
+            color: "rgba(229,229,229,0.8)",
             fontWeight: 600,
           }}
         >
@@ -571,10 +707,10 @@ const Scene5Question: React.FC = () => {
           style={{
             opacity: line2,
             marginTop: 28,
-            fontSize: 64,
+            fontSize: 68,
             fontWeight: 900,
             color: "#FFFFFF",
-            lineHeight: 1.18,
+            lineHeight: 1.12,
           }}
         >
           what was that code{" "}
@@ -656,6 +792,7 @@ export const SomertonMan: React.FC = () => {
       </Sequence>
 
       <KaraokeCaptions words={payload.words ?? []} />
+      <FilmGrainOverlay />
     </AbsoluteFill>
   );
 };
